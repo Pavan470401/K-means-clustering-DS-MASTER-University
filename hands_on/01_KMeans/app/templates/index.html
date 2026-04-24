@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>K-Means Clustering Dashboard</title>
+    <style>
+        :root {
+            --bg: #f4f7fb;
+            --panel: #ffffff;
+            --panel-soft: #eef3f8;
+            --border: #dbe3ec;
+            --text: #203040;
+            --muted: #677788;
+            --primary: #2c6e91;
+            --primary-dark: #1f5573;
+            --success-bg: #e9f7ef;
+            --success-text: #1f6b43;
+            --error-bg: #fdeeee;
+            --error-text: #a33838;
+            --shadow: 0 16px 40px rgba(25, 41, 61, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #f7f9fc 0%, #eef4f8 100%);
+            color: var(--text);
+        }
+
+        .page {
+            min-height: 100vh;
+            padding: 28px;
+        }
+
+        .page-header {
+            margin-bottom: 22px;
+        }
+
+        .page-header h1 {
+            margin: 0 0 8px;
+            font-size: 2rem;
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        .page-header p {
+            margin: 0;
+            color: var(--muted);
+            max-width: 760px;
+            line-height: 1.6;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 330px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .sidebar {
+            padding: 24px;
+            position: sticky;
+            top: 24px;
+        }
+
+        .main-content {
+            padding: 24px;
+        }
+
+        .section-title {
+            margin: 0 0 14px;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        .section-subtitle {
+            margin: -4px 0 16px;
+            color: var(--muted);
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: #fbfdff;
+            color: var(--text);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        input:focus,
+        select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(44, 110, 145, 0.12);
+        }
+
+        .divider {
+            margin: 24px 0;
+            border-top: 1px solid var(--border);
+        }
+
+        .button {
+            width: 100%;
+            border: none;
+            border-radius: 14px;
+            padding: 14px 18px;
+            background: linear-gradient(135deg, var(--primary) 0%, #3b84a9 100%);
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+            box-shadow: 0 12px 24px rgba(44, 110, 145, 0.22);
+        }
+
+        .button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 16px 28px rgba(44, 110, 145, 0.28);
+        }
+
+        .alert {
+            padding: 14px 16px;
+            border-radius: 14px;
+            margin-bottom: 18px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .alert.error {
+            background: var(--error-bg);
+            color: var(--error-text);
+            border: 1px solid #f3caca;
+        }
+
+        .alert.success {
+            background: var(--success-bg);
+            color: var(--success-text);
+            border: 1px solid #c9e8d6;
+        }
+
+        .panel {
+            background: var(--panel-soft);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            margin-bottom: 22px;
+        }
+
+        .panel h2 {
+            margin: 0 0 8px;
+            font-size: 1.08rem;
+        }
+
+        .panel p {
+            margin: 0;
+            color: var(--muted);
+            line-height: 1.6;
+            font-size: 0.93rem;
+        }
+
+        .table-wrapper {
+            margin-top: 14px;
+            max-height: 420px;
+            overflow: auto;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: #fff;
+        }
+
+        table.results-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 760px;
+        }
+
+        table.results-table th,
+        table.results-table td {
+            padding: 12px 14px;
+            text-align: left;
+            border-bottom: 1px solid #ebf0f5;
+            font-size: 0.93rem;
+            white-space: nowrap;
+        }
+
+        table.results-table thead th {
+            position: sticky;
+            top: 0;
+            background: #f8fbfd;
+            z-index: 1;
+            font-weight: 700;
+        }
+
+        .plot-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(180px, 220px));
+            gap: 16px;
+            margin: 18px 0;
+        }
+
+        .plot-box {
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            background: #fff;
+            padding: 18px;
+        }
+
+        .plot-box img {
+            width: 100%;
+            display: block;
+            border-radius: 12px;
+        }
+
+        .empty-state {
+            padding: 26px;
+            text-align: center;
+            color: var(--muted);
+            border: 1px dashed var(--border);
+            border-radius: 16px;
+            background: #fbfdff;
+        }
+
+        .helper-text {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .page {
+                padding: 18px;
+            }
+
+            .plot-controls {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <div class="page-header">
+            <h1>K-Means Clustering Dashboard</h1>
+            <p>Upload university data, generate cluster predictions using the saved K-Means model, optionally store records in MySQL, and explore the clustered output through an interactive scatter view.</p>
+        </div>
+
+        <div class="dashboard">
+            <aside class="card sidebar">
+                <form method="POST" enctype="multipart/form-data">
+                    <h2 class="section-title">Prediction Controls</h2>
+                    <p class="section-subtitle">Use the sidebar to upload a file, optionally configure MySQL, choose plot axes, and run clustering predictions.</p>
+
+                    <div class="form-group">
+                        <label for="file">File Upload</label>
+                        <input id="file" name="file" type="file" accept=".csv,.xlsx">
+                        <div class="helper-text">Supported formats: CSV and Excel.</div>
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <h3 class="section-title">MySQL Settings (Optional)</h3>
+                    <p class="section-subtitle">If you provide all three fields, the uploaded raw data and clustered output will be saved to MySQL.</p>
+
+                    <div class="form-group">
+                        <label for="mysql_user">mysql_user</label>
+                        <input id="mysql_user" name="mysql_user" type="text" value="{{ mysql_user }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mysql_password">mysql_password</label>
+                        <input id="mysql_password" name="mysql_password" type="password" value="{{ mysql_password }}">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="mysql_db">mysql_db</label>
+                        <input id="mysql_db" name="mysql_db" type="text" value="{{ mysql_db }}">
+                    </div>
+
+                    <div class="divider"></div>
+
+                    <h3 class="section-title">Plot Axes</h3>
+                    <div class="form-group">
+                        <label for="x_axis">X-axis</label>
+                        <select id="x_axis" name="x_axis">
+                            {% for column in plot_columns %}
+                                <option value="{{ column }}" {% if column == x_axis %}selected{% endif %}>{{ column }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="y_axis">Y-axis</label>
+                        <select id="y_axis" name="y_axis">
+                            {% for column in plot_columns %}
+                                <option value="{{ column }}" {% if column == y_axis %}selected{% endif %}>{{ column }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <button class="button" type="submit">Predict Clusters</button>
+                </form>
+            </aside>
+
+            <main class="card main-content">
+                {% if error_message %}
+                    <div class="alert error">{{ error_message }}</div>
+                {% endif %}
+
+                {% if success_message %}
+                    <div class="alert success">{{ success_message }}</div>
+                {% endif %}
+
+                <div class="panel">
+                    <h2>Clustered Results</h2>
+                    <p>The uploaded dataset is shown below with a new <strong>Cluster</strong> column after prediction. The table is scrollable for easier browsing.</p>
+                </div>
+
+                {% if table_html %}
+                    <div class="table-wrapper">
+                        {{ table_html | safe }}
+                    </div>
+
+                    <div class="panel" style="margin-top: 24px;">
+                        <h2>Cluster Visualization</h2>
+                        <p>Select any two numeric columns from the sidebar to explore how universities are distributed across clusters.</p>
+                    </div>
+
+                    <div class="plot-box">
+                        {% if plot_image %}
+                            <img src="data:image/png;base64,{{ plot_image }}" alt="Cluster Scatter Plot">
+                        {% else %}
+                            <div class="empty-state">Plot could not be generated for the selected axes.</div>
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="empty-state">
+                        Upload a university dataset and click <strong>Predict Clusters</strong> to view clustered results and the dashboard plot.
+                    </div>
+                {% endif %}
+            </main>
+        </div>
+    </div>
+</body>
+</html>
